@@ -27,12 +27,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yourusername/image-metadata-embed-and-report.git"
+    "url": "git+https://github.com/omarbadran37/image-metadata-embed-and-report.git"
   },
   "bugs": {
-    "url": "https://github.com/yourusername/image-metadata-embed-and-report/issues"
+    "url": "https://github.com/omarbadran37/image-metadata-embed-and-report/issues"
   },
-  "homepage": "https://github.com/yourusername/image-metadata-embed-and-report#readme",
+  "homepage": "https://github.com/omarbadran37/image-metadata-embed-and-report#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^0.6.0",
     "@supabase/supabase-js": "^2.39.0",
