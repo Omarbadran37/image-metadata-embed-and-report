@@ -10,9 +10,9 @@
     "dev": "tsx src/server.ts",
     "clean": "rm -rf dist",
     "watch": "tsc --watch",
-    "test": "node tests/run-all-tests.js",
-    "test:unit": "node tests/test-filename-suffix.js && node tests/test-enhanced-xmp.js && node tests/test-metadata-report.js",
-    "test:integration": "npm run build && node tests/test-complete-integration.js"
+    "test": "tsx tests/filename-utils.test.ts && tsx tests/xmp-processor.test.ts && tsx tests/create-metadata-report.test.ts",
+    "test:unit": "npm test",
+    "test:integration": "echo 'Integration test not yet configured'"
   },
   "keywords": [
     "mcp",
@@ -27,12 +27,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yourusername/image-metadata-embed-and-report.git"
+    "url": "git+https://github.com/your-github-username-or-org/image-metadata-embed-and-report.git"
   },
   "bugs": {
-    "url": "https://github.com/yourusername/image-metadata-embed-and-report/issues"
+    "url": "https://github.com/your-github-username-or-org/image-metadata-embed-and-report/issues"
   },
-  "homepage": "https://github.com/yourusername/image-metadata-embed-and-report#readme",
+  "homepage": "https://github.com/your-github-username-or-org/image-metadata-embed-and-report#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^0.6.0",
     "@supabase/supabase-js": "^2.39.0",

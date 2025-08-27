@@ -444,7 +444,7 @@ Contributions are welcome! Please feel free to submit a Pull Request. For major 
 
 ## Support
 
-If you encounter any issues or have questions, please [open an issue](https://github.com/yourusername/image-metadata-embed-and-report/issues) on GitHub.
+If you encounter any issues or have questions, please [open an issue](https://github.com/your-github-username-or-org/image-metadata-embed-and-report/issues) on GitHub.
 
 ---
 

@@ -276,50 +276,18 @@ export class CreateMetadataReportTool {
   }
 
   /**
-   * Check if a field matches a pattern using multiple methods
+   * Check if a field matches a pattern.
+   * This is simplified because enhanceMetadataWithAllFields now produces clean, unprefixed keys.
    */
   private fieldMatchesPattern(key: string, fieldPattern: string, schemaType: string): boolean {
     const keyLower = key.toLowerCase();
     const patternLower = fieldPattern.toLowerCase();
-    
-    // Method 1: Exact pattern matching
-    if (key === fieldPattern || keyLower === patternLower) {
-      return true;
-    }
-    
-    // Method 2: Direct pattern matching (for original field names)
-    const keyWithoutSchema = key.replace(/^(lifestyle|product|orbit|dublin_core|iptc|xmp_core|photoshop|processing)_/, '');
-    if (keyWithoutSchema === fieldPattern || keyWithoutSchema.includes(fieldPattern) || key.includes(fieldPattern)) {
-      return true;
-    }
-    
-    // Method 3: Handle category-based matching (scene_overview_setting vs setting)
-    const categoryParts = fieldPattern.split('_');
-    if (categoryParts.length > 1) {
-      const lastPart = categoryParts[categoryParts.length - 1];
-      if (keyWithoutSchema === lastPart || keyLower.includes(lastPart.toLowerCase())) {
-        return true;
-      }
-    }
-    
-    // Method 4: Partial matching on beautified names
-    const keyWords = keyLower.replace(/_/g, ' ').split(' ').filter(w => w.length > 2);
-    const patternWords = patternLower.replace(/_/g, ' ').split(' ').filter(w => w.length > 2);
-    
-    // Check if pattern words are contained in key words
-    const hasAllPatternWords = patternWords.length > 0 && patternWords.every(patternWord => 
-      keyWords.some(keyWord => keyWord.includes(patternWord) || patternWord.includes(keyWord))
-    );
-    
-    if (hasAllPatternWords) {
-      return true;
-    }
-    
-    // Method 5: Case-insensitive contains matching
+
+    // Use a more lenient `includes` check to handle any subtle variations.
     if (keyLower.includes(patternLower) || patternLower.includes(keyLower)) {
       return true;
     }
-    
+
     return false;
   }
 
@@ -426,12 +394,12 @@ export class CreateMetadataReportTool {
       formattedSections.push('-'.repeat(65));
       
       // Format fields in this category with clean alignment
-      const fieldNames = Object.keys(fields).map(key => this.beautifyFieldName(key));
+      const fieldNames = Object.keys(fields).map(key => this.xmpProcessor.beautifyFieldName(key));
       const maxLength = Math.max(...fieldNames.map(name => name.length));
       const paddingWidth = Math.max(maxLength + 1, 25); // Reasonable max padding
       
       for (const [key, value] of Object.entries(fields)) {
-        const beautifiedName = this.beautifyFieldName(key);
+        const beautifiedName = this.xmpProcessor.beautifyFieldName(key);
         const formattedValue = this.formatFieldValue(value);
         // Clean spacing format: "Field Name : Value"
         const padding = ' '.repeat(Math.max(1, paddingWidth - beautifiedName.length));
@@ -446,13 +414,13 @@ export class CreateMetadataReportTool {
    * Format metadata fields with alignment (flat/legacy)
    */
   private formatMetadataFieldsFlat(metadata: Record<string, any>): string {
-    const fieldNames = Object.keys(metadata).map(key => this.beautifyFieldName(key));
+    const fieldNames = Object.keys(metadata).map(key => this.xmpProcessor.beautifyFieldName(key));
     const maxLength = Math.max(...fieldNames.map(name => name.length));
     const paddingWidth = Math.max(maxLength + 1, 25); // Reasonable max padding
     const formattedFields: string[] = [];
     
     for (const [key, value] of Object.entries(metadata)) {
-      const beautifiedName = this.beautifyFieldName(key);
+      const beautifiedName = this.xmpProcessor.beautifyFieldName(key);
       const formattedValue = this.formatFieldValue(value);
       // Clean spacing format: "Field Name : Value"
       const padding = ' '.repeat(Math.max(1, paddingWidth - beautifiedName.length));
@@ -462,137 +430,7 @@ export class CreateMetadataReportTool {
     return formattedFields.join('\n');
   }
 
-  /**
-   * Beautify field names (same logic as XMP processor)
-   */
-  private beautifyFieldName(key: string): string {
-    // Remove schema prefixes (product_, lifestyle_, orbit_)
-    let cleanKey = key;
-    
-    // Remove leading schema type
-    cleanKey = cleanKey.replace(/^(product|lifestyle|orbit)_/, '');
-    
-    // Remove common section prefixes but preserve meaningful context
-    const sectionPrefixes = [
-      'scene_overview_',
-      'human_elements_',
-      'environment_',
-      'key_objects_',
-      'atmospheric_elements_',
-      'narrative_analysis_',
-      'photographic_elements_',
-      'marketing_potential_',
-      'product_identification_',
-      'physical_characteristics_',
-      'structural_elements_',
-      'design_attributes_',
-      'commercial_analysis_',
-      'quality_assessment_'
-    ];
-    
-    // Remove section prefixes
-    for (const prefix of sectionPrefixes) {
-      if (cleanKey.startsWith(prefix)) {
-        cleanKey = cleanKey.substring(prefix.length);
-        break;
-      }
-    }
-    
-    // Special handling for compound field names that should be preserved
-    const specialCases: Record<string, string> = {
-      'food_beverage': 'food_and_beverage',
-      'and_beverage': 'food_and_beverage', // Fix for the specific case
-      'beverage': 'food_and_beverage' // Also handle this case
-    };
-    
-    // Check if this is a special case that needs fixing
-    if (specialCases[cleanKey]) {
-      cleanKey = specialCases[cleanKey];
-    }
-    
-    // For remaining compound terms, preserve meaningful context
-    // Split on underscore and keep important descriptive words
-    const parts = cleanKey.split('_');
-    
-    // If it's a single word or already short, use as-is
-    if (parts.length <= 1) {
-      return this.toTitleCase(cleanKey);
-    }
-    
-    // For compound terms, intelligently preserve context
-    let processedName = '';
-    
-    // Special cases for common 3+ part compound terms that should be kept whole
-    const wholeTermPatterns = [
-      'time_of_day',
-      'number_of_people',
-      'age_group',
-      'construction_quality',
-      'material_quality',
-      'finish_quality'
-    ];
-    
-    // Check if this is a special compound term that should be kept whole
-    const isWholeCompoundTerm = wholeTermPatterns.some(pattern => 
-      cleanKey.endsWith(pattern) || cleanKey === pattern
-    );
-    
-    if (isWholeCompoundTerm) {
-      // Keep the entire term for special compound cases
-      processedName = cleanKey;
-    } else if (parts.length === 2) {
-      // For two parts, usually both are important (e.g., "primary_color", "emotional_hooks")
-      processedName = parts.join('_');
-    } else if (parts.length >= 3) {
-      // For 3+ part terms, intelligently preserve meaningful context
-      // Instead of just taking last 2 parts, look for descriptive adjectives + nouns
-      
-      // Common descriptive patterns that should be preserved together
-      const meaningfulPatterns = [
-        ['emotional', 'hooks'],
-        ['social', 'dynamics'], 
-        ['primary', 'color'],
-        ['target', 'market'],
-        ['product', 'type'],
-        ['design', 'style'],
-        ['visual', 'style'],
-        ['market', 'positioning'],
-        ['brand', 'alignment'],
-        ['lifestyle', 'values'],
-        ['cultural', 'significance'],
-        ['technical', 'qualities'],
-        ['focal', 'points']
-      ];
-      
-      // Check if the last two parts form a meaningful pattern
-      const lastTwo = parts.slice(-2);
-      const isMatchingPattern = meaningfulPatterns.some(pattern => 
-        pattern[0] === lastTwo[0] && pattern[1] === lastTwo[1]
-      );
-      
-      if (isMatchingPattern || parts.length === 3) {
-        // For 3-part terms or matching patterns, use last 2 parts
-        processedName = parts.slice(-2).join('_');
-      } else {
-        // For 4+ part terms without matching patterns, still use last 2 parts
-        // This covers cases like "marketing_potential_emotional_hooks" -> "emotional_hooks"
-        processedName = parts.slice(-2).join('_');
-      }
-    }
-    
-    // Convert snake_case to Title Case
-    return this.toTitleCase(processedName);
-  }
-  
-  /**
-   * Convert snake_case string to Title Case
-   */
-  private toTitleCase(str: string): string {
-    return str
-      .split('_')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(' ');
-  }
+  // beautifyFieldName and toTitleCase are now handled by this.xmpProcessor
 
   /**
    * Select key fields for simple format based on schema categories
@@ -981,18 +819,10 @@ export class CreateMetadataReportTool {
       }
     }
 
-    // Add any remaining parsed metadata fields that weren't in Raw_JSON
-    Object.entries(parsedMetadata).forEach(([key, value]) => {
-      if (key !== 'Raw_JSON') {
-        const normalizedKey = this.normalizeFieldKey(key);
-        if (!seenFields.has(normalizedKey)) {
-          enhanced[key] = this.formatFieldValue(value);
-          seenFields.add(normalizedKey);
-        }
-      }
-    });
+    // The Raw_JSON is the source of truth. We don't need to add other fields from the parsed metadata
+    // as it can lead to duplication.
 
-    console.log('🎯 DEBUG: Final enhanced metadata field count (deduplicated):', Object.keys(enhanced).length);
+    console.log('🎯 DEBUG: Final enhanced metadata field count (from Raw_JSON):', Object.keys(enhanced).length);
     return enhanced;
   }
 

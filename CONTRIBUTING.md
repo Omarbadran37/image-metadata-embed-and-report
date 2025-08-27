@@ -5,7 +5,7 @@ Thank you for your interest in contributing to this project! We welcome contribu
 ## Getting Started
 
 1. Fork the repository
-2. Clone your fork: `git clone https://github.com/yourusername/image-metadata-embed-and-report.git`
+2. Clone your fork: `git clone https://github.com/your-github-username-or-org/image-metadata-embed-and-report.git`
 3. Install dependencies: `npm install`
 4. Set up your environment by copying `.env.example` to `.env` and configuring your Supabase credentials
 5. Build the project: `npm run build`

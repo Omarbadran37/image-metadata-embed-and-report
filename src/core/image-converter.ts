@@ -5,6 +5,7 @@
 
 import sharp from 'sharp';
 import { detectImageFormat } from './supabase-client.js';
+import { updateOutputPath as updateFinalPath } from './filename-utils.js';
 
 export interface ConversionResult {
   buffer: Uint8Array;
@@ -97,33 +98,10 @@ export class ImageConverter {
   }
   
   /**
-   * Add metadata enhancement suffix to indicate processed image
-   */
-  addMetadataEnhancementSuffix(filePath: string): string {
-    const lastDotIndex = filePath.lastIndexOf('.');
-    if (lastDotIndex === -1) {
-      // No extension found, just append _me
-      return filePath + '_me';
-    }
-    
-    const baseName = filePath.substring(0, lastDotIndex);
-    const extension = filePath.substring(lastDotIndex);
-    return `${baseName}_me${extension}`;
-  }
-
-  /**
    * Update file path extension for converted images and add metadata enhancement suffix
    */
   updateOutputPath(originalPath: string, converted: boolean): string {
-    // First add the metadata enhancement suffix
-    let finalPath = this.addMetadataEnhancementSuffix(originalPath);
-    
-    // Then handle format conversion if needed
-    if (converted) {
-      finalPath = finalPath.replace(/\.(png|tiff?|webp|bmp)$/i, '.jpg');
-    }
-    
-    return finalPath;
+    return updateFinalPath(originalPath, converted);
   }
   
   /**
